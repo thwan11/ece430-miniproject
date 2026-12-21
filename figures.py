@@ -98,21 +98,30 @@ ax[2].set_title("(c) random exit step (paper setting)", fontsize=8); ax[2].legen
 fig.tight_layout(pad=0.4)
 for ext in ["pdf", "png"]:
     fig.savefig(os.path.join(out, "fig_analysis." + ext), dpi=200, bbox_inches="tight", pad_inches=0.03)
-# ---------------- Moving MNIST: example rollouts (first stored sample of seed 0, second training) ----------------
-# each *_rollout.png is a grid of 8 clips x 32 frames (every second frame of 64), cells of 66 px with a 2 px border
-cols = [0, 2, 8, 16, 31]                                  # frames 1, 5, 17, 33, 63
-fig, ax = plt.subplots(3, len(cols), figsize=(1.9, 1.25))
-for i, (a_, nm) in enumerate([("sf", "Self\nForcing"), ("hr", "Hybrid"), ("ctl", "Control")]):
-    im = plt.imread(os.path.join(src, "mm_run3", f"{a_}_s0_rollout.png"))
-    for j, c in enumerate(cols):
-        ax[i, j].imshow(im[2:66, 2 + 66 * c: 66 + 66 * c], cmap="gray", vmin=0, vmax=1, interpolation="nearest")
-        ax[i, j].set_xticks([]); ax[i, j].set_yticks([])
-        for sp in ax[i, j].spines.values():
+# ---------------- Moving MNIST: references and example rollouts (first stored sample of each, seed 0) ----------------
+# each PNG is a grid of 8 clips, cells of 66 px with a 2 px border. Real video and samples of the real score are
+# 16-frame clips (every frame); the rollouts are 64 frames, stored every second frame.
+def cell(path, col):
+    return plt.imread(path)[2:66, 2 + 66 * col: 66 + 66 * col]
+FRAMES = [1, 7, 15, 33, 63]
+ROWS = [("Real", "mm_tcheck/real.png", 1), ("Real score", "mm_tcheck/teacher_200steps.png", 1),
+        ("Self Forcing", "mm_run3/sf_s0_rollout.png", 2), ("Hybrid", "mm_run3/hr_s0_rollout.png", 2),
+        ("Control", "mm_run3/ctl_s0_rollout.png", 2)]
+fig, ax = plt.subplots(len(ROWS), len(FRAMES), figsize=(1.9, 2.0))
+for i, (nm, f, step) in enumerate(ROWS):
+    for j, fr in enumerate(FRAMES):
+        a_ = ax[i, j]; a_.set_xticks([]); a_.set_yticks([])
+        for sp in a_.spines.values():
             sp.set_visible(False)
+        if (fr - 1) // step < (16 if step == 1 else 32):
+            a_.imshow(cell(os.path.join(src, f), (fr - 1) // step), cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+        else:
+            a_.imshow(np.ones((64, 64)), cmap="gray", vmin=0, vmax=1, alpha=0); a_.patch.set_alpha(0)   # beyond the 16-frame clip
         if i == 0:
-            ax[i, j].set_title(str(2 * c + 1), fontsize=6, pad=2)
+            a_.set_title(str(fr), fontsize=6, pad=2)
     ax[i, 0].set_ylabel(nm, fontsize=6, rotation=0, ha="right", va="center", labelpad=3)
-fig.suptitle("(d) Moving MNIST, frame", fontsize=8, y=1.02)
+ax[0, 3].text(1.02, -0.02, "16-frame\nclips", transform=ax[0, 3].transAxes, ha="center", va="center", fontsize=5.5, color="0.35")
+fig.suptitle("(d) Moving MNIST, frame", fontsize=8, y=0.99)
 fig.subplots_adjust(wspace=0.04, hspace=0.04)
 for ext in ["pdf", "png"]:
     fig.savefig(os.path.join(out, "fig_mm." + ext), dpi=300, bbox_inches="tight", pad_inches=0.02)
