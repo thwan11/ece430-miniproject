@@ -16,7 +16,7 @@ arguments and seed). They can be regenerated without a GPU:
 
 ## Re-running the trainings
 
-One training is one call, about 4 to 8 minutes on a GPU:
+One training is one call, about 4 to 12 minutes on a GPU:
 
 ```
 python toy.py --arm sf --teacher exact --seed 0 --out out          # Self Forcing, last-step-only
@@ -42,8 +42,7 @@ Every stored result is used by a number, table or figure of the report:
 | `run_all7.sh` | prefix DMD with the hybrid's weight (`run7_jobs.txt`) | Table 2, Section 4 |
 | `run_all8.sh` | hybrid and control with prefixes drawn only from the N sequences the learned real score was trained on (`--prefix_data teacher`, `run8_jobs.txt`) | Section 4 |
 
-The stored results were produced by earlier revisions of `toy.py` with the same numerics; re-running `hrp exact 0` of `run7_jobs.txt` with this revision
-reproduces the stored KL to the last digit. Output paths inside the JSON files were replaced by `out/`.
+Re-running seed 0 of every run script from a fresh clone (50 trainings, one A40) reproduced the stored evaluation values to the last digit. Output paths inside the JSON files were replaced by `out/`.
 
 Every method that has a prefix loss uses the hybrid's calibrated weight; `run7_jobs.txt` and `run8_jobs.txt` pass it explicitly with `--lam`
 (rounded to six decimals), which is what the stored results used.
