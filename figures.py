@@ -70,7 +70,7 @@ for t, c, lab in [("n200", "#d62728", "200 sequences"), ("n600", "#9467bd", "600
         pos, m, s = pos[1:], m[1:], s[1:]
     ax[0].errorbar(pos, m, yerr=s, color=c, marker="s", ms=3.5, lw=1, capsize=2, label=lab)
 ax[0].axhline(0, color="k", lw=0.6, ls=":")
-ax[0].set_xticks(range(6)); ax[0].set_xticklabels(["0", "0.04", "0.2", "1", "2", "5"])
+ax[0].set_xticks(range(6)); ax[0].set_xticklabels(["0", ".04", ".2", "1", "2", "5"])
 ax[0].set_xlabel("prefix-loss weight (x calibrated)"); ax[0].set_ylabel("KL(85-100) minus Self Forcing")
 ax[0].set_title("(a) inaccurate real score", fontsize=8); ax[0].set_ylim(-2.1, 3.4); ax[0].legend(frameon=False, fontsize=6, loc="upper left")
 # (b) accurate real score: variance of frame 1 and late KL against the weight
