@@ -11,7 +11,7 @@ arguments and seed). They can be regenerated without a GPU:
 | Item | Command |
 |---|---|
 | Lecture numbers (Section 3) | `python lecture_repro.py` |
-| Figure 1 and Figure 2 | `python figures.py results figs` |
+| Figure 1 and Figure 2 (panel (d) is cut from the stored example rollouts `results/mm_run3/*_s0_rollout.png`) | `python figures.py results figs` |
 | Tables 1 and 2 and the numbers in the text (toy statistics, paired differences, mean errors, Moving MNIST numbers, process-hours) | `python tables.py results` |
 
 ## Re-running the trainings

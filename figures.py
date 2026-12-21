@@ -98,4 +98,22 @@ ax[2].set_title("(c) random exit step (paper setting)", fontsize=8); ax[2].legen
 fig.tight_layout(pad=0.4)
 for ext in ["pdf", "png"]:
     fig.savefig(os.path.join(out, "fig_analysis." + ext), dpi=200, bbox_inches="tight", pad_inches=0.03)
+# ---------------- Moving MNIST: example rollouts (first stored sample of seed 0, second training) ----------------
+# each *_rollout.png is a grid of 8 clips x 32 frames (every second frame of 64), cells of 66 px with a 2 px border
+cols = [0, 2, 8, 16, 31]                                  # frames 1, 5, 17, 33, 63
+fig, ax = plt.subplots(3, len(cols), figsize=(1.9, 1.25))
+for i, (a_, nm) in enumerate([("sf", "Self\nForcing"), ("hr", "Hybrid"), ("ctl", "Control")]):
+    im = plt.imread(os.path.join(src, "mm_run3", f"{a_}_s0_rollout.png"))
+    for j, c in enumerate(cols):
+        ax[i, j].imshow(im[2:66, 2 + 66 * c: 66 + 66 * c], cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+        ax[i, j].set_xticks([]); ax[i, j].set_yticks([])
+        for sp in ax[i, j].spines.values():
+            sp.set_visible(False)
+        if i == 0:
+            ax[i, j].set_title(str(2 * c + 1), fontsize=6, pad=2)
+    ax[i, 0].set_ylabel(nm, fontsize=6, rotation=0, ha="right", va="center", labelpad=3)
+fig.suptitle("(d) Moving MNIST, frame", fontsize=8, y=1.02)
+fig.subplots_adjust(wspace=0.04, hspace=0.04)
+for ext in ["pdf", "png"]:
+    fig.savefig(os.path.join(out, "fig_mm." + ext), dpi=300, bbox_inches="tight", pad_inches=0.02)
 print("wrote", out)
