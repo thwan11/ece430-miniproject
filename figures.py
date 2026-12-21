@@ -92,7 +92,7 @@ for e, c in zip(range(4), ["#c6dbef", "#6baed6", "#2171b5", "#08306b"]):
     ys = np.array([[c_["by_exit"][str(e)]["var_1"] for c_ in d["eval_curve"]] + [d["eval_by_exit"][str(e)]["var_1"]] for d in runs])
     ax[2].errorbar(range(len(its)), ys.mean(0), yerr=ys.std(0, ddof=1), color=c, marker="o", ms=3, lw=1, capsize=2, label=f"after step {e + 1}")
 ax[2].axhline(1, color="k", lw=0.6, ls=":"); ax[2].set_ylim(0.45, 1.25)
-ax[2].set_xticks(range(len(its))); ax[2].set_xticklabels([f"{i:,}" for i in its], fontsize=6.5)
+ax[2].set_xticks(range(len(its))); ax[2].set_xticklabels([f"{i // 1000}k" if i >= 1000 else str(i) for i in its], fontsize=6.5)
 ax[2].set_xlabel("fake-score updates"); ax[2].set_ylabel("variance of frame 1")
 ax[2].set_title("(c) random exit step (paper setting)", fontsize=8); ax[2].legend(frameon=False, fontsize=5.5, loc="lower right", bbox_to_anchor=(1.02, -0.02), borderaxespad=0.2)
 fig.tight_layout(pad=0.4)

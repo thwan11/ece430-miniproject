@@ -125,6 +125,8 @@ for a_ in ["init", "sf", "hr", "ctl"]:
         print(f"     same seed, two trainings: largest FD change {max(abs(A[s] - B[s]) for s in A):.1f}")
 d = json.load(open(f"{root}/mm_run2/sf_s0.json"))["eval"]["real"]["ink"]
 print(f"  real video: frame 1 {d[0]:.4f}")
+d = json.load(open(f"{root}/mm_eval1/reference.json"))["perturbed_real"]
+print("  real video, perturbed (FD on frames 1-16): " + ", ".join(f"{k} {v['fd_real']['1_16']:.1f}" for k, v in d.items()))
 
 print("\nCompute: process-hours recorded in the JSON files (several trainings shared one A40, so GPU-hours are lower)")
 tot = 0

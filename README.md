@@ -57,7 +57,7 @@ and several trainings shared one GPU. The evaluation and teacher-check jobs of M
 
 ## Other files
 
-- Moving MNIST commands (`D` data folder, `W` work folder; `run_mm3.sh <python> <work_dir>` runs the trainings and the evaluation):
+- Moving MNIST commands (`D` data folder, `W` work folder; for `run_mm3.sh` use `D` = `W/data`; `run_mm3.sh <python> <work_dir>` runs the trainings and the evaluation):
   `python mm.py --cmd data --data D --out W`,
   `python mm.py --cmd teacher --data D --out W --amp --dim 256 --depth 6 --steps 30000`,
   `python mm.py --cmd init --seed S --teacher W/teacher_s0.pt --data D --out W --amp --dim 256 --depth 6 --steps 5000 --bs 64`,
