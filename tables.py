@@ -26,6 +26,9 @@ for name, run, tag in [("Self Forcing, last-step-only", "run2", "sf_exact"), ("S
     D = L(run, tag)
     print(f"  {name}: " + " | ".join(f"{st.mean(v):.4f} +- {st.stdev(v):.4f}" for v in ([d["eval"][k] for d in D] for k in ["var_85_100", "lag1_corr", "one_step_var", "kl_85_100"])))
 
+for t in ["n20000", "n200"]:
+    print(f"  TF+DMD, {t}: KL 85-100 {col(L('run2', 'tf_' + t), 'kl_85_100')}")
+
 print("\nTable 2 (last-step-only): KL 85-100 [seeds better than Self Forcing]")
 # hrp: run 7, with the weight of the hybrid of the same seed (exact, n600 and n200 only).
 ARMS = [("run2", "sf"), ("run2", "hr"), ("run2", "ctl"), ("run3", "hrc"), ("run7", "hrp")]

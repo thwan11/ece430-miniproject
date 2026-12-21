@@ -34,7 +34,7 @@ Every stored result is used by a number, table or figure of the report:
 | Script | Content | Used in |
 |---|---|---|
 | `run_all.sh` | lecture numbers, initial student weights, learned real scores (the cache of the later runs) | Section 3 |
-| `run_all2.sh` | Self Forcing, hybrid, control at five real-score accuracies; TF+DMD with the closed-form score | Table 1, Table 2, Figure 1, Figure 2(a, b), Section 4 |
+| `run_all2.sh` | Self Forcing, hybrid, control at five real-score accuracies; TF+DMD at three | Table 1, Table 2, Figure 1, Figure 2(a, b), Section 4 |
 | `run_all3.sh` | context only; hybrid with the weight scaled down | Table 2, Figure 2(a, b), Section 4 |
 | `run_all4.sh` | all-step gradient; ODE initialization with the last step | Section 3, Section 4 |
 | `run_all5.sh` | paper setting (ODE initialization, one random exit step per batch) | Table 1, Figure 2(c), Sections 3 and 4 |
