@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sixth run (diagnostics): (a) paper-style setting with the denoising weight scaled down, to see whether the
+# (a) paper setting with the denoising weight scaled down, to see whether the
 # collapse of hybrid there is a matter of the weight; (b) last-step setting with the weight scaled up at
 # inaccurate real scores, to trace the trade-off.
 # Usage: run_all6.sh <python> <out_dir> <cache_of_run2> [parallel]

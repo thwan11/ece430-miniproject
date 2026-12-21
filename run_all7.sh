@@ -1,6 +1,5 @@
 #!/bin/bash
-# Prefix DMD (hrp) and Self Forcing + denoising loss (ctlp) with the SAME
-# weight as the hybrid of the same seed and teacher (passed with --lam), so that only the DMD coverage differs.
+# Prefix DMD (hrp) with the same weight as the hybrid of the same seed and real score (passed with --lam).
 # Usage: run_all7.sh <python> <out_dir> <cache_of_run2> [parallel]   (reads run7_jobs.txt: arm teacher seed lambda)
 set -euo pipefail
 PY=$1; OUT=$2; C2=$3; PAR=${4:-6}

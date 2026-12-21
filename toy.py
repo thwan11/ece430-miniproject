@@ -18,7 +18,7 @@ SIG_P = SIG[-1]                             # prefix noise level = last student 
 K_CHOICES = [1, 2, 4]                                                   # prefix length in chunks (3, 6, 12 frames)
 GRAD = "last"          # "last": gradient through the exit step only; "all": through every denoising step
 POOL = None                                                             # set by --prefix_data teacher
-PREFIX_ARMS = ("hr", "ctl", "hrc", "hrp", "ctlp")                       # arms that draw a prefix length
+PREFIX_ARMS = ("hr", "ctl", "hrc", "hrp")                       # arms that draw a prefix length
 EXIT = "last"                               # "last": all 4 steps, gradient through the last one; "random": Self Forcing's random exit step
 
 
@@ -189,7 +189,6 @@ def build_sample(G, arm, k, n, g, device, train=True):
     ctl  self-rollout, denoising loss on the prefix positions, DMD on the suffix
     hrc  real-derived prefix as context, no loss on the prefix, DMD on the suffix
     hrp  hr plus a DMD term on the prefix
-    ctlp self-rollout with DMD on every chunk (Self Forcing) plus the denoising loss
     """
     rho = torch.zeros(n, T, device=device)
     mask = torch.ones(T, device=device)
@@ -218,8 +217,6 @@ def build_sample(G, arm, k, n, g, device, train=True):
             rho[:, :k * C] = 1
         else:                       # control: same denoising loss, but the prefix is not used as the past
             chunks, ctx = [], None
-            if arm == "ctlp":
-                mask[:] = 1
     for i in range(len(chunks), K):
         if train and EXIT == "random":                # as in the paper and its code: one exit step per batch, all chunks
             if ex_batch is None:
@@ -374,7 +371,7 @@ def get_init(seed, cache, device, kind="tf"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arm", choices=["sf", "hr", "ctl", "hrc", "hrp", "ctlp", "tf", "init"], required=True)
+    ap.add_argument("--arm", choices=["sf", "hr", "ctl", "hrc", "hrp", "tf"], required=True)
     ap.add_argument("--teacher", default="exact")            # exact | n20000 | n2000 | n600 | n200
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--iters", type=int, default=20000)       # critic updates; generator every 5th
@@ -402,59 +399,58 @@ def main():
     G = get_init(a.seed, cache, dev, a.init)
     exact = ExactTeacher(dev)
     res = {"arm": a.arm, "teacher": a.teacher, "seed": a.seed, "args": vars(a)}
-    if a.arm != "init":
-        teacher = get_teacher(a.teacher, a.seed, cache, dev)
-        lam = 0.0
-        if a.arm in ("hr", "ctl", "hrp", "ctlp"):
-            lam, rs = calibrate_lambda(G, teacher, a.seed, dev, a.bs)   # every arm uses the hybrid's weight
-            res["lambda_calibrated"], res["lambda_ratios"] = lam, rs
-            lam = a.lam if a.lam is not None else lam * a.lam_scale
-        res["lambda"] = lam
-        if a.prefix_data == "teacher":
-            assert a.teacher != "exact"
-            global POOL                          # same generator and call as the first lines of train_teacher
-            POOL = sample_real(int(a.teacher[1:]), T, torch.Generator(device=dev).manual_seed(1000 + a.seed), dev)
-            res["pool_sum"] = POOL.double().sum().item()
-        g = torch.Generator(device=dev).manual_seed(4000 + a.seed)
-        torch.manual_seed(4000 + a.seed)
-        critic = Critic().to(dev)
-        ema = Student().to(dev); ema.load_state_dict(G.state_dict())
-        og = torch.optim.Adam(G.parameters(), a.lr_g, betas=(0.0, 0.999))
-        oc = torch.optim.Adam(critic.parameters(), a.lr_c, betas=(0.0, 0.999))
-        log, curve = [], []
-        eval_at = {int(x) for x in a.eval_at.split(",") if x}
-        for it in range(a.iters):
+    teacher = get_teacher(a.teacher, a.seed, cache, dev)
+    lam = 0.0
+    if a.arm in ("hr", "ctl", "hrp"):
+        lam, rs = calibrate_lambda(G, teacher, a.seed, dev, a.bs)   # every arm uses the hybrid's weight
+        res["lambda_calibrated"], res["lambda_ratios"] = lam, rs
+        lam = a.lam if a.lam is not None else lam * a.lam_scale
+    res["lambda"] = lam
+    if a.prefix_data == "teacher":
+        assert a.teacher != "exact"
+        global POOL                          # same generator and call as the first lines of train_teacher
+        POOL = sample_real(int(a.teacher[1:]), T, torch.Generator(device=dev).manual_seed(1000 + a.seed), dev)
+        res["pool_sum"] = POOL.double().sum().item()
+    g = torch.Generator(device=dev).manual_seed(4000 + a.seed)
+    torch.manual_seed(4000 + a.seed)
+    critic = Critic().to(dev)
+    ema = Student().to(dev); ema.load_state_dict(G.state_dict())
+    og = torch.optim.Adam(G.parameters(), a.lr_g, betas=(0.0, 0.999))
+    oc = torch.optim.Adam(critic.parameters(), a.lr_c, betas=(0.0, 0.999))
+    log, curve = [], []
+    eval_at = {int(x) for x in a.eval_at.split(",") if x}
+    for it in range(a.iters):
+        with torch.no_grad():
+            y, rho, mask, _, _ = build_sample(G, a.arm, draw_k(a.arm, g, dev), a.bs, g, dev)
+        lc = critic_loss(y, rho, mask, critic, g)
+        if a.arm == "hrp" and mask.min() == 0:
+            lc = lc + critic_loss(y, rho, 1 - mask, critic, g)
+        oc.zero_grad(); lc.backward(); oc.step()
+        if it % 5 == 4:
+            k = draw_k(a.arm, g, dev)
+            y, rho, mask, den, yp = build_sample(G, a.arm, k, a.bs, g, dev)
+            ld = dmd_loss(y, rho, mask, teacher, critic, g)
+            if yp is not None:
+                ld = ld + dmd_loss(yp, rho, 1 - mask, teacher, critic, g)
+            loss = ld + (lam * den if den is not None else 0.0)
+            if not torch.isfinite(loss):
+                raise RuntimeError(f"non-finite loss at iteration {it}")
+            og.zero_grad(); loss.backward()
+            torch.nn.utils.clip_grad_norm_(G.parameters(), 10.0)
+            og.step()
             with torch.no_grad():
-                y, rho, mask, _, _ = build_sample(G, a.arm, draw_k(a.arm, g, dev), a.bs, g, dev)
-            lc = critic_loss(y, rho, mask, critic, g)
-            if a.arm == "hrp" and mask.min() == 0:
-                lc = lc + critic_loss(y, rho, 1 - mask, critic, g)
-            oc.zero_grad(); lc.backward(); oc.step()
-            if it % 5 == 4:
-                k = draw_k(a.arm, g, dev)
-                y, rho, mask, den, yp = build_sample(G, a.arm, k, a.bs, g, dev)
-                ld = dmd_loss(y, rho, mask, teacher, critic, g)
-                if yp is not None:
-                    ld = ld + dmd_loss(yp, rho, 1 - mask, teacher, critic, g)
-                loss = ld + (lam * den if den is not None else 0.0)
-                if not torch.isfinite(loss):
-                    raise RuntimeError(f"non-finite loss at iteration {it}")
-                og.zero_grad(); loss.backward()
-                torch.nn.utils.clip_grad_norm_(G.parameters(), 10.0)
-                og.step()
-                with torch.no_grad():
-                    for pe, p in zip(ema.parameters(), G.parameters()):
-                        pe.lerp_(p, 1 - a.ema)
-            if (it + 1) in eval_at:
-                curve.append({"it": it + 1, "eval": {k: v for k, v in evaluate(ema, a.seed, dev).items() if "per_frame" not in k},
-                              "by_exit": evaluate_by_exit(ema, a.seed, dev)})
-            if it % 1000 == 999:
-                log.append({"it": it + 1, "critic": lc.item(), "dmd": ld.item(),
-                            "den": None if den is None else den.item()})
-        res["log"], res["eval_curve"] = log, curve
-        if a.teacher != "exact":
-            res["teacher_mse_vs_exact"] = teacher_error(teacher, exact, ema, a.seed, dev)
-        G = ema
+                for pe, p in zip(ema.parameters(), G.parameters()):
+                    pe.lerp_(p, 1 - a.ema)
+        if (it + 1) in eval_at:
+            curve.append({"it": it + 1, "eval": {k: v for k, v in evaluate(ema, a.seed, dev).items() if "per_frame" not in k},
+                          "by_exit": evaluate_by_exit(ema, a.seed, dev)})
+        if it % 1000 == 999:
+            log.append({"it": it + 1, "critic": lc.item(), "dmd": ld.item(),
+                        "den": None if den is None else den.item()})
+    res["log"], res["eval_curve"] = log, curve
+    if a.teacher != "exact":
+        res["teacher_mse_vs_exact"] = teacher_error(teacher, exact, ema, a.seed, dev)
+    G = ema
     res["eval"] = evaluate(G, a.seed, dev)
     res["eval_by_exit"] = evaluate_by_exit(G, a.seed, dev)
     res["seconds"] = time.time() - t0

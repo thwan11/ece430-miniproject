@@ -27,8 +27,8 @@ for name, run, tag in [("Self Forcing, last-step-only", "run2", "sf_exact"), ("S
     print(f"  {name}: " + " | ".join(f"{st.mean(v):.4f} +- {st.stdev(v):.4f}" for v in ([d["eval"][k] for d in D] for k in ["var_85_100", "lag1_corr", "one_step_var", "kl_85_100"])))
 
 print("\nTable 2 (last-step-only): KL 85-100 [seeds better than Self Forcing]")
-# hrp / ctlp: run 7, with the weight of the hybrid of the same seed (exact, n600 and n200 only).
-ARMS = [("run2", "sf"), ("run2", "hr"), ("run2", "ctl"), ("run3", "hrc"), ("run7", "hrp"), ("run7", "ctlp")]
+# hrp: run 7, with the weight of the hybrid of the same seed (exact, n600 and n200 only).
+ARMS = [("run2", "sf"), ("run2", "hr"), ("run2", "ctl"), ("run3", "hrc"), ("run7", "hrp")]
 for t in ["exact", "n20000", "n2000", "n600", "n200"]:
     sf = {d["seed"]: d["eval"]["kl_85_100"] for d in L("run2", "sf_" + t)}
     out = []
@@ -58,8 +58,8 @@ for t, tags in [("n200", [("run3", "hrc"), ("run3", "hr-lam0.04"), ("run3", "hr-
 
 print("\nTraining schedules: KL 85-100 | KL 1-21 where stored")
 for mode, run, suf in [("all-step", "run4", "-gall"), ("paper", "run5", "-ode-rexit")]:
-    for t in ["exact", "n2000", "n200"]:
-        for a in ["sf", "hr", "ctl", "hrc", "hrp", "ctlp"]:
+    for t in ["exact", "n200"]:
+        for a in ["sf", "hr", "ctl"]:
             D = L(run, a + suf + "_" + t)
             if D:
                 extra = " | " + col(D, "kl_1_21") if "kl_1_21" in D[0]["eval"] else ""
@@ -67,9 +67,9 @@ for mode, run, suf in [("all-step", "run4", "-gall"), ("paper", "run5", "-ode-re
 for tag in ["hr-lam0.2-ode-rexit_exact", "hr-lam0.04-ode-rexit_exact"]:
     print(f"  paper {tag}: {col(L('run6', tag), 'kl_85_100')} | {col(L('run6', tag), 'kl_1_21')}")
 
-print("\nPrefix DMD and Self Forcing + denoising loss with the hybrid's weight (run 7): KL 85-100 | KL 1-16 | variance of frame 1")
+print("\nPrefix DMD with the hybrid's weight (run 7): KL 85-100 | KL 1-16 | variance of frame 1")
 for t in ["exact", "n600", "n200"]:
-    for run, a_ in [("run2", "sf"), ("run2", "hr"), ("run2", "ctl"), ("run7", "hrp"), ("run7", "ctlp")]:
+    for run, a_ in [("run2", "sf"), ("run2", "hr"), ("run2", "ctl"), ("run7", "hrp")]:
         D = L(run, a_ + "_" + t)
         print(f"  {t} {a_} ({run}, weight {st.mean([d['lambda'] or 0 for d in D]):.3f}): {col(D, 'kl_85_100')} | {col(D, 'kl_1_16')} | {st.mean([d['eval']['var_per_frame'][0] for d in D]):.2f}")
 print("\nPrefixes from the real score's own N sequences (run 8, hybrid's weight): KL 85-100 [seeds better than Self Forcing] | KL 1-16 | paired difference to Self Forcing")
@@ -127,6 +127,8 @@ d = json.load(open(f"{root}/mm_run2/sf_s0.json"))["eval"]["real"]["ink"]
 print(f"  real video: frame 1 {d[0]:.4f}")
 d = json.load(open(f"{root}/mm_eval1/reference.json"))["perturbed_real"]
 print("  real video, perturbed (FD on frames 1-16): " + ", ".join(f"{k} {v['fd_real']['1_16']:.1f}" for k, v in d.items()))
+d = json.load(open(f"{root}/mm_tcheck/mm_teacher1.json"))
+print(f"  samples of the real score itself (FD to real video, frames 1-16): " + ", ".join(f"{k} steps {v['fd_real']:.1f}" for k, v in d["samples"].items()) + f" | real against real {d['real']['fd_real']:.1f}")
 
 print("\nCompute: process-hours recorded in the JSON files (several trainings shared one A40, so GPU-hours are lower)")
 tot = 0
@@ -141,9 +143,5 @@ for i, c in enumerate(D[0]["eval_curve"]):
           + f" | KL 1-21 {ms([d['eval_curve'][i]['eval']['kl_1_21'] for d in D])}")
 print("  final: " + " ".join(f"{st.mean([d['eval_by_exit'][str(e)]['var_1'] for d in D]):.2f}" for e in range(4)) + f" | KL 1-21 {col(D, 'kl_1_21')}")
 
-print("\nReal-score error against the closed form (real samples | student samples)")
-for t in ["n20000", "n200"]:
-    e = [d["teacher_mse_vs_exact"] for d in L("run2", "sf_" + t)]
-    print(f"  {t}: {st.mean([x['real'] for x in e]):.4f} | {st.mean([x['student'] for x in e]):.4f}")
-n = len([f for f in glob.glob(f"{root}/run*/*_s[0-9].json") if "/init_" not in f])
+n = len(glob.glob(f"{root}/run*/*_s[0-9].json"))
 print(f"\n{n} trainings, {sum(json.load(open(f))['seconds'] for f in glob.glob(f'{root}/run*/*_s[0-9].json')) / 3600:.1f} process-hours")

@@ -11,6 +11,5 @@ for s in 0 1 2 3 4; do
   $PY -c "import sys; sys.path.insert(0, '$HERE'); import toy, torch
 d = 'cuda' if torch.cuda.is_available() else 'cpu'
 toy.get_init($s, '$OUT/cache', d); toy.get_teacher('n20000', $s, '$OUT/cache', d); toy.get_teacher('n200', $s, '$OUT/cache', d)"
-  $PY "$HERE/toy.py" --arm init --seed $s --out "$OUT" --cache "$OUT/cache" 2>&1 | grep -v load_state_dict | tee -a "$OUT/logs/init.log"
 done
 touch "$OUT/DONE"
