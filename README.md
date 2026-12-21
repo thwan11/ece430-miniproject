@@ -42,7 +42,7 @@ Every stored result is used by a number, table or figure of the report:
 | `run_all7.sh` | prefix DMD with the hybrid's weight (`run7_jobs.txt`) | Table 2, Section 4 |
 | `run_all8.sh` | hybrid and control with prefixes drawn only from the N sequences the learned real score was trained on (`--prefix_data teacher`, `run8_jobs.txt`) | Section 4 |
 
-Re-running seed 0 of every run script from a fresh clone (50 trainings, one A40) reproduced the stored evaluation values to the last digit. Output paths inside the JSON files were replaced by `out/`.
+Re-running seed 0 of every run script from a fresh clone (50 trainings, 8 in parallel on one A40) took 1.3 hours and reproduced the stored evaluation values to the last digit. The five seeds give the error bars; one seed is a fifth of the compute. Output paths inside the JSON files were replaced by `out/`.
 
 Every method that has a prefix loss uses the hybrid's calibrated weight; `run7_jobs.txt` and `run8_jobs.txt` pass it explicitly with `--lam`
 (rounded to six decimals), which is what the stored results used.
